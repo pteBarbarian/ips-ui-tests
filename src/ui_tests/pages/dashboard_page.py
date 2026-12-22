@@ -16,6 +16,7 @@ class DashboardPage:
         panel = page.get_by_role("complementary")
         self.entry = panel.get_by_role("textbox", name="Значение глюкозы")
         self.send = panel.get_by_role("button", name="Отправить", exact=True)
+        self.invalid_number = panel.get_by_text("Введите корректное число", exact=True)
 
     @allure.step("Открыть панель управления IPS")
     def open(self) -> None:
@@ -61,3 +62,9 @@ class DashboardPage:
         expect(self.reading, f"В карточке ожидалось ровно {value}").to_have_text(value)
         expect(self.label, f"Для {value} не видна подпись уровня").to_be_visible()
         expect(self.label, f"Для {value} ожидался уровень «{label}»").to_have_text(label.value)
+
+    @allure.step(f"Проверить ошибку пустого ввода и сохранение «{NO_READING}»")
+    def expect_empty_rejected(self) -> None:
+        expect(self.invalid_number, "Devpanel не сообщил о пустом вводе").to_be_visible()
+        expect(self.reading, "После пустого ввода пропала карточка").to_be_visible()
+        expect(self.reading, "Пустая строка изменила показание").to_have_text(NO_READING)

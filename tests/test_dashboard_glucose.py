@@ -25,3 +25,12 @@ def test_glucose_card(
 
     dashboard.send_glucose(value)
     dashboard.expect_reading(value, label)
+
+
+@allure.title("Пустой ввод вызывает ошибку «Введите корректное число» и оставляет карточку пустой")
+def test_empty_glucose(dashboard: DashboardPage, pump_id: str) -> None:
+    dashboard.select_pump(pump_id)
+    dashboard.expect_new_pump(pump_id)
+
+    dashboard.send_glucose("")
+    dashboard.expect_empty_rejected()
