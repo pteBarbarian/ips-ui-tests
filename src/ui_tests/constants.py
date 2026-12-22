@@ -7,6 +7,7 @@ NO_READING = "--"
 
 LOW_GLUCOSE_LIMIT = "4.5"
 HIGH_GLUCOSE_LIMIT = "10.0"
+NORMAL_GLUCOSE = "6.2"
 
 
 class GlucoseLabel(StrEnum):

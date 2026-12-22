@@ -17,6 +17,10 @@ class DashboardPage:
         self.entry = panel.get_by_role("textbox", name="Значение глюкозы")
         self.send = panel.get_by_role("button", name="Отправить", exact=True)
         self.invalid_number = panel.get_by_text("Введите корректное число", exact=True)
+        self.alerts = panel.get_by_role("link", name="Тревоги")
+        self.badge = self.alerts.locator("#alarms")
+        self.refresh = main.get_by_role("button", name="Обновить", exact=True)
+        self.empty_list = main.get_by_text("Активных тревог нет", exact=True)
 
     @allure.step("Открыть панель управления IPS")
     def open(self) -> None:
@@ -68,3 +72,30 @@ class DashboardPage:
         expect(self.invalid_number, "Devpanel не сообщил о пустом вводе").to_be_visible()
         expect(self.reading, "После пустого ввода пропала карточка").to_be_visible()
         expect(self.reading, "Пустая строка изменила показание").to_have_text(NO_READING)
+
+    @allure.step("Прочитать счётчик в меню «Тревоги»")
+    def alert_count(self) -> int:
+        expect(self.alerts, "Не загрузился пункт меню «Тревоги»").to_be_visible()
+        if self.badge.count() == 0:
+            return 0
+        expect(self.badge, "Индикатор тревог скрыт").to_be_visible()
+        text = self.badge.inner_text().strip()
+        assert text.isdecimal(), f"Вместо числа тревог в меню показано «{text}»"
+        return int(text)
+
+    @allure.step("После ввода {value} дождаться {expected} на индикаторе тревог")
+    def expect_alert_count(self, expected: int, value: str) -> None:
+        message = f"После {value} у пункта «Тревоги» ожидалось {expected}"
+        expect(self.badge, message).to_be_visible()
+        expect(self.badge, message).to_have_text(str(expected))
+
+    @allure.step("Обновить тревоги помпы {pump_id} и проверить пустой список после {value}")
+    def expect_empty_alerts(self, pump_id: str, value: str) -> None:
+        self.alerts.click()
+        with self.page.expect_response(f"**/pumps/{pump_id}/alerts") as result:
+            self.refresh.click()
+        response = result.value
+        assert response.ok, f"Тревоги {pump_id} после {value} вернули HTTP {response.status}"
+        response.finished()
+        expect(self.refresh, f"После {value} обновление не завершилось").to_be_enabled()
+        expect(self.empty_list, f"После {value} ожидался пустой список тревог").to_be_visible()
