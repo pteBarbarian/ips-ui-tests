@@ -1,7 +1,7 @@
 import allure
 from playwright.sync_api import Page, expect
 
-from ui_tests.constants import IPS_ORIGIN, NO_READING
+from ui_tests.constants import IPS_ORIGIN, NO_READING, GlucoseLabel
 
 
 class DashboardPage:
@@ -12,6 +12,10 @@ class DashboardPage:
         self.apply = main.get_by_role("button", name="Применить", exact=True)
         card = main.get_by_role("region", name="Текущий уровень глюкозы")
         self.reading = card.locator(".glucose-value")
+        self.label = card.locator(".glucose-level-label")
+        panel = page.get_by_role("complementary")
+        self.entry = panel.get_by_role("textbox", name="Значение глюкозы")
+        self.send = panel.get_by_role("button", name="Отправить", exact=True)
 
     @allure.step("Открыть панель управления IPS")
     def open(self) -> None:
@@ -45,3 +49,15 @@ class DashboardPage:
         expect(self.reading, f"У новой помпы {pump_id} ожидалось «{NO_READING}»").to_have_text(
             NO_READING
         )
+
+    @allure.step("Ввести «{value}» в Devpanel и нажать «Отправить»")
+    def send_glucose(self, value: str) -> None:
+        self.entry.fill(value)
+        self.send.click()
+
+    @allure.step("Проверить значение {value} и уровень «{label}» в карточке")
+    def expect_reading(self, value: str, label: GlucoseLabel) -> None:
+        expect(self.reading, f"После ввода {value} показание не видно").to_be_visible()
+        expect(self.reading, f"В карточке ожидалось ровно {value}").to_have_text(value)
+        expect(self.label, f"Для {value} не видна подпись уровня").to_be_visible()
+        expect(self.label, f"Для {value} ожидался уровень «{label}»").to_have_text(label.value)
